@@ -1,14 +1,14 @@
 {
   "name": "movie-streaming",
   "version": "1.0.0",
-  "description": "",
+  "description": "OnlineMovies",
   "main": "script.js",
   "scripts": {
     "start": "node server.cjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
+  "author": "Appam",
   "license": "ISC",
   "dependencies": {
     "dotenv": "^18.0.10",
