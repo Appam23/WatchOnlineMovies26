@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieStream | Watch Free Movies</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+
+    <header>
+        <h1>MovieStream</h1>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#free-movies">Free Movies</a>
+            <a href="#latest-movies">Latest Releases</a>
+            <a href="#categories">Categories</a>
+            <a href="#movies">Classic Movies</a>
+        </nav>
+
+        <input type="search" id="search" 
+               placeholder="Search movies..."
+               aria-label="Search movies">
+    </header>
+
+    <main>
+        <section class="hero">
+            <h2>Unlimited Entertainment</h2>
+            <p>Discover and watch free movies online.</p>
+            <a href="#movies" class="watch-btn">Explore Movies</a>
+        </section>
+
+        <section id="categories">
+            <h2>Categories</h2>
+
+            <div id="category-buttons">
+                <button class="category-btn active" data-category="All">
+                    All
+                </button>
+
+                <button class="category-btn" data-category="Horror">
+                    Horror
+                </button>
+
+                <button class="category-btn" data-category="Comedy">
+                    Comedy
+                </button>
+
+                <button class="category-btn" data-category="Action">
+                    Action
+                </button>
+
+                <button class="category-btn" data-category="Western">
+                    Western
+                </button>
+
+                <button class="category-btn" data-category="Drama">
+                    Drama
+                </button>
+            </div>
+        </section>
+
+        <section id="search-results" hidden>
+            <h2 id="search-heading">Search Results</h2>
+
+            <div id="search-movie-grid"></div>
+        </section>
+
+        <section id="tubi-movies">
+            <h2>Modern Free Movies on Tubi</h2>
+
+            <p>
+                Discover modern movies and enjoy free streaming
+                with no subscription required.
+            </p>
+
+            <div id="tubi-movie-grid"></div>
+        </section>
+        
+        <div class="load-more-container">
+            <button id="load-more-tubi" class="watch-btn tubi-btn">
+                Load More Movies
+            </button>
+        </div>
+
+        <section id="watch-free-movies">
+            <h2>Watch Free Movies</h2>
+
+            <p>
+                Enjoy public-domain films directly on MovieStream.
+                No subscription required.
+            </p>
+
+            <div id="wikimedia-movie-grid"></div>
+        </section>
+
+        <section id="free-movies">
+            <h2>Popular Free Movies</h2>
+            <p>Discover movies available for free or with ads.</p>
+
+            <div id="free-movie-grid"></div>
+            <div class="load-more-container">
+                <button id="load-more-free" class="watch-btn">
+                    Load More Movies
+                </button>
+            </div>
+        </section>
+
+        <section id="latest-movies">
+            <h2>Latest Releases</h2>
+            <p>Discover the newest movies in theaters.</p>
+
+            <div id="latest-movie-grid"></div>
+        </section>
+
+        <section id="movies">
+            <h2>Popular Movies</h2>
+            <div id="movie-grid"></div>
+            <div class="load-more-container">
+                <button id="load-more" class="watch-btn">
+                    Load More Movies
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="movie-player">
+        <div class="player-header">
+            <h2 id="player-title">Movie Title</h2>
+
+            <button id="close-player" aria-label="Close movie">
+                &times;
+            </button>
+        </div>
+
+        <iframe
+            id="video-frame"
+            title="Movie player"
+            allow="autoplay; fullscreen">
+        </iframe>
+    </dialog>
+
+    <dialog id="providers-dialog">
+        <div class="player-header">
+            <h2 id="providers-title">Where to Watch</h2>
+
+            <button id="close-providers" aria-label="Close streaming options">
+                &times;
+            </button>
+        </div>
+
+        <div id="providers-content"></div>
+
+        <p class="provider-credit">
+            Streaming availability provided by JustWatch.
+        </p>
+    </dialog>
+    <footer>
+        <p>&copy; 2026 MovieStream. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>
