@@ -280,6 +280,7 @@ async function fetchAdultMovies() {
     apiUrl.searchParams.set("page", String(page));
     apiUrl.searchParams.set("order", "latest");
     apiUrl.searchParams.set("thumbs", "default");
+    apiUrl.searchParams.set("added_after", "2020-01-01");
 
     try {
         const response = await fetch(apiUrl);
