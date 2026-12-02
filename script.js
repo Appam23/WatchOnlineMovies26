@@ -116,8 +116,12 @@ moviePlayer.addEventListener("close", () => {
 
 
 const categoryButtons = document.querySelectorAll(".category-btn");
+const adultAgeDialog = document.querySelector("#adult-age-dialog");
+const adultAgeConfirm = document.querySelector("#adult-age-confirm");
+const adultAgeCancel = document.querySelector("#adult-age-cancel");
 
 let selectedCategory = "All";
+let adultAgeConfirmed = false;
 
 function filterMovies() {
 
@@ -238,39 +242,63 @@ async function fetchMovies() {
 
 loadMoreButton.addEventListener("click", fetchMovies);
 
+async function selectCategory(button) {
+
+    if (isFreeLoading || isLoading) return;
+
+    selectedGenre = button.dataset.category.toLowerCase();
+    tubiPage = 1;
+    loadMoreTubi.hidden = false;
+    tubiMovieGrid.replaceChildren();
+
+    fetchTubiMovies();
+    freePage = 1;
+    loadMoreFree.hidden = false;
+    freeMovieGrid.replaceChildren();
+
+    categoryButtons.forEach(btn => {
+        btn.classList.remove("active");
+        btn.setAttribute("aria-pressed", "false");
+    });
+
+    button.classList.add("active");
+    button.setAttribute("aria-pressed", "true");
+
+    selectedCategory = button.dataset.category;
+
+    currentPage = 1;
+    movies = [];
+
+    loadMoreButton.hidden = false;
+
+    await Promise.all([fetchMovies(), fetchFreeMovies(), fetchLatestMovies()]);
+}
+
 categoryButtons.forEach(button => {
     button.addEventListener("click", async () => {
-
         if (isFreeLoading || isLoading) return;
 
-        selectedGenre = button.dataset.category.toLowerCase();
-        tubiPage = 1;
-        loadMoreTubi.hidden = false;
-        tubiMovieGrid.replaceChildren();
+        if (button.dataset.category === "Adult" && !adultAgeConfirmed) {
+            adultAgeDialog.showModal();
+            return;
+        }
 
-       
-        fetchTubiMovies();
-        freePage = 1;
-        loadMoreFree.hidden = false;
-        freeMovieGrid.replaceChildren();
-
-        categoryButtons.forEach(btn => {
-            btn.classList.remove("active");
-            btn.setAttribute("aria-pressed", "false");
-        });
-
-        button.classList.add("active");
-        button.setAttribute("aria-pressed", "true");
-
-        selectedCategory = button.dataset.category;
-
-        currentPage = 1;
-        movies = [];
-
-        loadMoreButton.hidden = false;
-
-        await Promise.all([fetchMovies(), fetchFreeMovies(), fetchLatestMovies()]);
+        await selectCategory(button);
     });
+});
+
+adultAgeConfirm.addEventListener("click", () => {
+    adultAgeConfirmed = true;
+    adultAgeDialog.close();
+
+    const adultButton = document.querySelector(
+        '.category-btn[data-category="Adult"]'
+    );
+    selectCategory(adultButton);
+});
+
+adultAgeCancel.addEventListener("click", () => {
+    adultAgeDialog.close();
 });
 
 fetchMovies();
