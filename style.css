@@ -379,36 +379,6 @@ button.watch-btn {
     backdrop-filter: blur(5px);
 }
 
-#adult-age-dialog {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    width: min(90%, 500px);
-    padding: 25px;
-    background-color: #111827;
-    color: white;
-    border: 1px solid #334155;
-    border-radius: 16px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-}
-
-#adult-age-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(5px);
-}
-
-#adult-age-title {
-    margin-bottom: 12px;
-}
-
-.adult-age-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
-}
-
 #close-providers {
     background-color: #E50914;
     color: white;
