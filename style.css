@@ -304,7 +304,7 @@ button.watch-btn {
 }
 
 #load-more {
-    padding: 14px 35px;
+    padding: 12px 22px;
     font-size: 16px;
     border: none;
     cursor: pointer;
@@ -459,7 +459,7 @@ button.watch-btn {
 }
 
 #load-more-free {
-    padding: 14px 35px;
+    padding: 12px 22px;
     background-color: #E50914;
     color: white;
     border: none;
@@ -622,7 +622,8 @@ nav a:focus-visible {
 }
 
 #load-more-tubi {
-    padding: 14px 32px;
+    width: auto;
+    padding: 12px 22px;
     font-size: 16px;
     cursor: pointer;
     border: none;
