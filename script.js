@@ -161,6 +161,7 @@ let adultPage = 1;
 const moviesPerPage = 20;
 let isLoading = false;
 let isAdultLoading = false;
+let adultMoviesCache = [];
 
 
 function detectCategory(movie) {
@@ -270,7 +271,7 @@ async function fetchAdultMovies() {
     loadMoreButton.textContent = "Loading videos...";
 
     const page = adultPage;
-    if (page === 1) {
+    if (page === 1 && adultMoviesCache.length === 0) {
         movieGrid.textContent = "Loading Adult videos...";
     }
 
@@ -338,7 +339,12 @@ async function fetchAdultMovies() {
 
         if (selectedCategory !== "Adult") return;
 
-        movies = [...movies, ...adultMovies];
+        if (page === 1) {
+            adultMoviesCache = adultMovies;
+            movies = adultMovies;
+        } else {
+            movies = [...movies, ...adultMovies];
+        }
         filterMovies();
 
         if (page >= data.total_pages) {
@@ -387,7 +393,7 @@ async function selectCategory(button) {
 
     currentPage = 1;
     adultPage = 1;
-    movies = [];
+    movies = selectedCategory === "Adult" ? adultMoviesCache : [];
     loadMoreButton.hidden = false;
 
     tubiPage = 1;
@@ -399,7 +405,11 @@ async function selectCategory(button) {
         loadMoreTubi.hidden = true;
         loadMoreFree.hidden = true;
         latestMovieGrid.textContent = "Adult videos are listed below.";
-        movieGrid.textContent = "Loading Adult videos...";
+        if (adultMoviesCache.length > 0) {
+            filterMovies();
+        } else {
+            movieGrid.textContent = "Loading Adult videos...";
+        }
         document.documentElement.style.scrollBehavior = "auto";
         document.querySelector("#movies").scrollIntoView({
             block: "start"
