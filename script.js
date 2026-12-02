@@ -82,6 +82,7 @@ function displayMovies(movieList) {
 
         if (movie.externalUrl) {
             const externalLink = document.createElement("a");
+            externalLink.className = "movie-source-link";
             externalLink.href = movie.externalUrl;
             externalLink.target = "_blank";
             externalLink.rel = "noopener noreferrer";
@@ -156,8 +157,10 @@ function filterMovies() {
 const loadMoreButton = document.querySelector("#load-more");
 
 let currentPage = 1;
+let adultPage = 1;
 const moviesPerPage = 20;
 let isLoading = false;
+let isAdultLoading = false;
 
 
 function detectCategory(movie) {
@@ -196,10 +199,12 @@ async function fetchMovies() {
     loadMoreButton.disabled = true;
     loadMoreButton.textContent = "Loading movies...";
 
+    const requestCategory = selectedCategory;
+    const requestPage = currentPage;
     let query = "collection:feature_films";
 
-    if (selectedCategory !== "All") {
-        query += ` AND subject:"${selectedCategory}"`;
+    if (requestCategory !== "All") {
+        query += ` AND subject:"${requestCategory}"`;
     }
 
     const apiUrl = new URL("https://archive.org/advancedsearch.php");
@@ -209,7 +214,7 @@ async function fetchMovies() {
     });
     apiUrl.searchParams.set("sort[]", "identifier asc");
     apiUrl.searchParams.set("rows", String(moviesPerPage));
-    apiUrl.searchParams.set("page", String(currentPage));
+    apiUrl.searchParams.set("page", String(requestPage));
     apiUrl.searchParams.set("output", "json");
 
     try {
@@ -224,7 +229,7 @@ async function fetchMovies() {
         const apiMovies = data.response.docs
             .filter(movie => movie.identifier && movie.title)
             .map((movie, index) => ({
-                id: currentPage * 100 + index,
+                id: requestPage * 100 + index,
                 title: String(movie.title).replace(/[<>&"']/g, ""),
                 year: Number(movie.year) || "Unknown",
                 category: detectCategory(movie),
@@ -233,11 +238,13 @@ async function fetchMovies() {
                 approved: approvedMovies.has(movie.identifier)
             }));
 
+        if (selectedCategory !== requestCategory) return;
+
         movies = [...movies, ...apiMovies];
 
         filterMovies();
 
-        currentPage++;
+        currentPage = requestPage + 1;
 
         if (data.response.docs.length < moviesPerPage) {
             loadMoreButton.hidden = true;
@@ -248,19 +255,25 @@ async function fetchMovies() {
 
     } finally {
         isLoading = false;
-        loadMoreButton.disabled = false;
-        loadMoreButton.textContent = "Load More Movies";
+        if (selectedCategory !== "Adult") {
+            loadMoreButton.disabled = false;
+            loadMoreButton.textContent = "Load More Movies";
+        }
     }
 }
 
 async function fetchAdultMovies() {
-    if (isLoading) return;
+    if (isAdultLoading) return;
 
-    isLoading = true;
+    isAdultLoading = true;
     loadMoreButton.disabled = true;
     loadMoreButton.textContent = "Loading videos...";
 
-    const page = currentPage;
+    const page = adultPage;
+    if (page === 1) {
+        movieGrid.textContent = "Loading Adult videos...";
+    }
+
     const apiUrl = new URL("https://www.eporner.com/api/v2/video/search/");
     apiUrl.searchParams.set("query", "all");
     apiUrl.searchParams.set("per_page", String(moviesPerPage));
@@ -322,34 +335,42 @@ async function fetchAdultMovies() {
             }];
         });
 
+        if (selectedCategory !== "Adult") return;
+
         movies = [...movies, ...adultMovies];
         filterMovies();
 
         if (page >= data.total_pages) {
             loadMoreButton.hidden = true;
         } else {
-            currentPage = page + 1;
+            adultPage = page + 1;
         }
     } catch (error) {
         console.error("Error loading Adult videos:", error);
-        filterMovies();
 
-        const message = document.createElement("p");
-        message.className = "no-results";
-        message.textContent = "Unable to load Adult videos. Please try again later.";
-        movieGrid.append(message);
+        if (selectedCategory === "Adult") {
+            filterMovies();
+
+            const message = document.createElement("p");
+            message.className = "no-results";
+            message.textContent = "Unable to load Adult videos. Please try again later.";
+            movieGrid.append(message);
+        }
     } finally {
-        isLoading = false;
-        loadMoreButton.disabled = false;
-        loadMoreButton.textContent = "Load More Movies";
+        isAdultLoading = false;
+
+        if (selectedCategory === "Adult") {
+            loadMoreButton.disabled = false;
+            loadMoreButton.textContent = "Load More Movies";
+        }
     }
 }
 
 loadMoreButton.addEventListener("click", fetchMovies);
 
 async function selectCategory(button) {
-
-    if (isFreeLoading || isLoading || isTubiLoading) return;
+    const isAdultCategory = button.dataset.category === "Adult";
+    if (!isAdultCategory && (isFreeLoading || isLoading)) return;
 
     selectedGenre = button.dataset.category.toLowerCase();
 
@@ -364,6 +385,7 @@ async function selectCategory(button) {
     selectedCategory = button.dataset.category;
 
     currentPage = 1;
+    adultPage = 1;
     movies = [];
     loadMoreButton.hidden = false;
 
@@ -376,6 +398,12 @@ async function selectCategory(button) {
         loadMoreTubi.hidden = true;
         loadMoreFree.hidden = true;
         latestMovieGrid.textContent = "Adult videos are listed below.";
+        movieGrid.textContent = "Loading Adult videos...";
+        document.documentElement.style.scrollBehavior = "auto";
+        document.querySelector("#movies").scrollIntoView({
+            block: "start"
+        });
+        document.documentElement.style.removeProperty("scroll-behavior");
         await fetchMovies();
         return;
     }
@@ -389,10 +417,15 @@ async function selectCategory(button) {
 
 categoryButtons.forEach(button => {
     button.addEventListener("click", async () => {
-        if (isFreeLoading || isLoading) return;
-
         if (button.dataset.category === "Adult" && !adultAgeConfirmed) {
             adultAgeDialog.showModal();
+            return;
+        }
+
+        if (
+            button.dataset.category !== "Adult" &&
+            (isFreeLoading || isLoading)
+        ) {
             return;
         }
 

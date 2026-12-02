@@ -194,6 +194,10 @@ footer {
     margin-bottom: 20px;
 }
 
+.movie-source-link {
+    color: #FFFFFF;
+}
+
 .movie-info .watch-btn {
     margin-top: auto;
     text-align: center;
