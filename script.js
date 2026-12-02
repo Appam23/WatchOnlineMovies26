@@ -162,7 +162,9 @@ function detectCategory(movie) {
         "Drama",
         "Documentary",
         "Romance",
-        "Adventure"
+        "Adventure",
+        "Adult",
+        "Fantasy"
     ];
 
     return categories.find(category =>
