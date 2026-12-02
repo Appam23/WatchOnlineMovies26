@@ -57,15 +57,17 @@ function displayMovies(movieList) {
         title.textContent = movie.title;
 
         const details = document.createElement("p");
-        details.textContent = `${movie.year} | ${movie.category}`;
+        details.textContent = movie.duration
+            ? `${movie.duration} | ${movie.category}`
+            : `${movie.year} | ${movie.category}`;
 
         const action = document.createElement(
-            movie.approved === true ? "button" : "a"
+            movie.approved === true || movie.embed ? "button" : "a"
         );
 
         action.className = "watch-btn";
 
-        if (movie.approved === true) {
+        if (movie.approved === true || movie.embed) {
             action.type = "button";
             action.textContent = "▶ Watch Now";
             action.addEventListener("click", () => playMovie(movie.id));
@@ -77,6 +79,16 @@ function displayMovies(movieList) {
         }
 
         info.append(title, details, action);
+
+        if (movie.externalUrl) {
+            const externalLink = document.createElement("a");
+            externalLink.href = movie.externalUrl;
+            externalLink.target = "_blank";
+            externalLink.rel = "noopener noreferrer";
+            externalLink.textContent = "View on Eporner";
+            info.append(externalLink);
+        }
+
         card.append(image, info);
         movieGrid.append(card);
     });
@@ -93,14 +105,11 @@ const closePlayer = document.querySelector("#close-player");
 function playMovie(id) {
     const movie = movies.find(movie => movie.id === id);
 
-    if (!movie || movie.approved !== true) return;
+    if (!movie || (movie.approved !== true && !movie.embed)) return;
 
     playerTitle.textContent = movie.title;
 
-    videoFrame.src = movie.video.replace(
-        "/details/",
-        "/embed/"
-    );
+    videoFrame.src = movie.embed || movie.video.replace("/details/", "/embed/");
 
     moviePlayer.showModal();
 }
@@ -177,6 +186,10 @@ function detectCategory(movie) {
 }
 
 async function fetchMovies() {
+    if (selectedCategory === "Adult") {
+        return fetchAdultMovies();
+    }
+
     if (isLoading) return;
 
     isLoading = true;
@@ -240,21 +253,105 @@ async function fetchMovies() {
     }
 }
 
+async function fetchAdultMovies() {
+    if (isLoading) return;
+
+    isLoading = true;
+    loadMoreButton.disabled = true;
+    loadMoreButton.textContent = "Loading videos...";
+
+    const page = currentPage;
+    const apiUrl = new URL("https://www.eporner.com/api/v2/video/search/");
+    apiUrl.searchParams.set("query", "all");
+    apiUrl.searchParams.set("per_page", String(moviesPerPage));
+    apiUrl.searchParams.set("page", String(page));
+    apiUrl.searchParams.set("order", "latest");
+    apiUrl.searchParams.set("thumbs", "default");
+
+    try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+            throw new Error(`Failed to fetch Adult videos: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data.videos) || !Number.isInteger(data.total_pages)) {
+            throw new Error("Unexpected response from the Adult video provider");
+        }
+
+        const adultMovies = data.videos.flatMap(video => {
+            if (
+                !video.id ||
+                !video.title ||
+                typeof video.embed !== "string" ||
+                typeof video.url !== "string"
+            ) {
+                return [];
+            }
+
+            let embedUrl;
+            let externalUrl;
+
+            try {
+                embedUrl = new URL(video.embed);
+                externalUrl = new URL(video.url);
+            } catch {
+                return [];
+            }
+
+            if (
+                embedUrl.protocol !== "https:" ||
+                embedUrl.hostname !== "www.eporner.com" ||
+                !embedUrl.pathname.startsWith("/embed/") ||
+                externalUrl.protocol !== "https:" ||
+                externalUrl.hostname !== "www.eporner.com"
+            ) {
+                return [];
+            }
+
+            return [{
+                id: `eporner-${video.id}`,
+                title: String(video.title),
+                duration: String(video.length_min || ""),
+                category: "Adult",
+                poster: video.default_thumb?.src || "images/movie-placeholder.svg",
+                embed: embedUrl.href,
+                externalUrl: externalUrl.href
+            }];
+        });
+
+        movies = [...movies, ...adultMovies];
+        filterMovies();
+
+        if (page >= data.total_pages) {
+            loadMoreButton.hidden = true;
+        } else {
+            currentPage = page + 1;
+        }
+    } catch (error) {
+        console.error("Error loading Adult videos:", error);
+        filterMovies();
+
+        const message = document.createElement("p");
+        message.className = "no-results";
+        message.textContent = "Unable to load Adult videos. Please try again later.";
+        movieGrid.append(message);
+    } finally {
+        isLoading = false;
+        loadMoreButton.disabled = false;
+        loadMoreButton.textContent = "Load More Movies";
+    }
+}
+
 loadMoreButton.addEventListener("click", fetchMovies);
 
 async function selectCategory(button) {
 
-    if (isFreeLoading || isLoading) return;
+    if (isFreeLoading || isLoading || isTubiLoading) return;
 
     selectedGenre = button.dataset.category.toLowerCase();
-    tubiPage = 1;
-    loadMoreTubi.hidden = false;
-    tubiMovieGrid.replaceChildren();
-
-    fetchTubiMovies();
-    freePage = 1;
-    loadMoreFree.hidden = false;
-    freeMovieGrid.replaceChildren();
 
     categoryButtons.forEach(btn => {
         btn.classList.remove("active");
@@ -268,8 +365,24 @@ async function selectCategory(button) {
 
     currentPage = 1;
     movies = [];
-
     loadMoreButton.hidden = false;
+
+    tubiPage = 1;
+    freePage = 1;
+    tubiMovieGrid.replaceChildren();
+    freeMovieGrid.replaceChildren();
+
+    if (selectedCategory === "Adult") {
+        loadMoreTubi.hidden = true;
+        loadMoreFree.hidden = true;
+        latestMovieGrid.textContent = "Adult videos are listed below.";
+        await fetchMovies();
+        return;
+    }
+
+    loadMoreTubi.hidden = false;
+    loadMoreFree.hidden = false;
+    fetchTubiMovies();
 
     await Promise.all([fetchMovies(), fetchFreeMovies(), fetchLatestMovies()]);
 }
