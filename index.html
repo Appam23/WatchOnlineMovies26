@@ -21,9 +21,12 @@
             <a href="#movies">Classic Movies</a>
         </nav>
 
-        <input type="search" id="search" 
-               placeholder="Search movies..."
-               aria-label="Search movies">
+        <form id="movie-search-form" class="search-form" role="search">
+            <input type="search" id="search"
+                   placeholder="Search movies..."
+                   aria-label="Search movies">
+            <button type="submit" class="watch-btn">Search</button>
+        </form>
     </header>
 
     <main>
@@ -89,6 +92,12 @@
                 Load More Movies
             </button>
         </div>
+
+        <section id="watch-later">
+            <h2>Watch Later</h2>
+            <p id="watch-later-empty">No Tubi movies saved yet.</p>
+            <div id="saved-tubi-movie-grid"></div>
+        </section>
 
         <section id="watch-free-movies">
             <h2>Watch Free Movies</h2>

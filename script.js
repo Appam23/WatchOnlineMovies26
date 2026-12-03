@@ -635,6 +635,7 @@ loadMoreFree.addEventListener("click", fetchFreeMovies);
 
 
 const movieSearchInput = document.querySelector("#search");
+const movieSearchForm = document.querySelector("#movie-search-form");
 const searchResults = document.querySelector("#search-results");
 const searchMovieGrid = document.querySelector("#search-movie-grid");
 const searchHeading = document.querySelector("#search-heading");
@@ -642,25 +643,35 @@ const searchHeading = document.querySelector("#search-heading");
 let tmdbSearchTimer;
 let searchController;
 
-movieSearchInput.addEventListener("input", () => {
+function updateMovieSearch(query, immediate = false) {
     clearTimeout(tmdbSearchTimer);
     searchController?.abort();
-
-    const query = movieSearchInput.value.trim();
 
     if (!query) {
         searchResults.hidden = true;
         searchMovieGrid.replaceChildren();
-        return;
+    } else {
+        searchResults.hidden = false;
+        searchHeading.textContent = `Search Results for "${query}"`;
+        searchMovieGrid.textContent = "Searching movies...";
+
+        if (immediate) {
+            searchModernMovies(query);
+        } else {
+            tmdbSearchTimer = setTimeout(() => {
+                searchModernMovies(query);
+            }, 500);
+        }
     }
+}
 
-    searchResults.hidden = false;
-    searchHeading.textContent = `Search Results for "${query}"`;
-    searchMovieGrid.textContent = "Searching movies...";
+movieSearchInput.addEventListener("input", () => {
+    updateMovieSearch(movieSearchInput.value.trim());
+});
 
-    tmdbSearchTimer = setTimeout(() => {
-        searchModernMovies(query);
-    }, 500);
+movieSearchForm.addEventListener("submit", event => {
+    event.preventDefault();
+    updateMovieSearch(movieSearchInput.value.trim(), true);
 });
 
 async function searchModernMovies(query) {
@@ -850,9 +861,148 @@ function playWikimediaMovie(movie) {
 
 const tubiMovieGrid = document.querySelector("#tubi-movie-grid");
 const loadMoreTubi = document.querySelector("#load-more-tubi");
+const savedTubiMovieGrid = document.querySelector(
+    "#saved-tubi-movie-grid"
+);
+const watchLaterEmpty = document.querySelector("#watch-later-empty");
+const savedTubiMoviesKey = "movieStreamSavedTubiMovies";
+let savedTubiMovies = JSON.parse(
+    localStorage.getItem(savedTubiMoviesKey) || "[]"
+);
 
 let tubiPage = 1;
 let isTubiLoading = false;
+
+function renderSavedTubiMovies() {
+    savedTubiMovieGrid.replaceChildren();
+    watchLaterEmpty.hidden = savedTubiMovies.length > 0;
+
+    savedTubiMovies.forEach(movie => {
+        savedTubiMovieGrid.append(createTubiMovieCard(movie, true));
+    });
+}
+
+function toggleSavedTubiMovie(movie) {
+    const alreadySaved = savedTubiMovies.some(
+        savedMovie => savedMovie.id === movie.id
+    );
+    const updatedMovies = alreadySaved
+        ? savedTubiMovies.filter(savedMovie => savedMovie.id !== movie.id)
+        : [
+            ...savedTubiMovies,
+            {
+                id: movie.id,
+                title: movie.title,
+                release_date: movie.release_date,
+                poster_path: movie.poster_path,
+                vote_average: movie.vote_average
+            }
+        ];
+
+    try {
+        localStorage.setItem(
+            savedTubiMoviesKey,
+            JSON.stringify(updatedMovies)
+        );
+    } catch (error) {
+        console.error("Unable to save Tubi movie for later:", error);
+        alert("Unable to save this movie. Please check your browser storage.");
+        return;
+    }
+
+    savedTubiMovies = updatedMovies;
+    renderSavedTubiMovies();
+
+    document.querySelectorAll(".save-tubi-movie").forEach(button => {
+        const isSaved = savedTubiMovies.some(
+            savedMovie => savedMovie.id === Number(button.dataset.movieId)
+        );
+        button.textContent = isSaved
+            ? "Remove from Watch Later"
+            : "Save for Later";
+    });
+}
+
+function createTubiMovieCard(movie, isSavedView = false) {
+    const card = document.createElement("article");
+    card.className = "movie-card";
+
+    const image = document.createElement("img");
+    image.src = movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : "images/movie-placeholder.svg";
+    image.alt = `${movie.title} poster`;
+    image.loading = "lazy";
+    image.addEventListener("error", () => {
+        image.src = "images/movie-placeholder.svg";
+    }, { once: true });
+
+    const info = document.createElement("div");
+    info.className = "movie-info";
+
+    const title = document.createElement("h3");
+    title.textContent = movie.title;
+
+    const year = document.createElement("p");
+    year.textContent = movie.release_date?.slice(0, 4) || "Unknown";
+
+    const rating = document.createElement("span");
+    rating.className = "movie-rating";
+    rating.textContent =
+        `★ ${Number(movie.vote_average || 0).toFixed(1)}`;
+
+    const freeLabel = document.createElement("span");
+    freeLabel.className = "free-label";
+    freeLabel.textContent = "Free with ads";
+
+    const watchButton = document.createElement("button");
+    watchButton.type = "button";
+    watchButton.className = "watch-btn tubi-btn";
+    watchButton.textContent = "▶ Watch on Tubi";
+    watchButton.addEventListener("click", async () => {
+        watchButton.disabled = true;
+        watchButton.textContent = "Finding movie...";
+
+        try {
+            await watchOnTubi(movie.id, movie.title);
+        } finally {
+            watchButton.disabled = false;
+            watchButton.textContent = "▶ Watch on Tubi";
+        }
+    });
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "watch-btn tubi-btn";
+
+    if (isSavedView) {
+        saveButton.textContent = "Remove from Watch Later";
+    } else {
+        saveButton.classList.add("save-tubi-movie");
+        saveButton.dataset.movieId = String(movie.id);
+        saveButton.textContent = savedTubiMovies.some(
+            savedMovie => savedMovie.id === movie.id
+        )
+            ? "Remove from Watch Later"
+            : "Save for Later";
+    }
+
+    saveButton.addEventListener("click", () => {
+        toggleSavedTubiMovie(movie);
+    });
+
+    info.append(
+        title,
+        year,
+        rating,
+        freeLabel,
+        watchButton,
+        saveButton
+    );
+
+    card.append(image, info);
+    return card;
+}
 
 async function watchOnTubi(movieId, movieTitle) {
     const searchUrl =
@@ -911,72 +1061,7 @@ async function fetchTubiMovies() {
         }
 
         movies.forEach(movie => {
-            const card = document.createElement("article");
-            card.className = "movie-card";
-
-            const image = document.createElement("img");
-
-            image.src = movie.poster_path
-                ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-                : "images/movie-placeholder.svg";
-
-            image.alt = `${movie.title} poster`;
-            image.loading = "lazy";
-
-            image.addEventListener("error", () => {
-                image.src = "images/movie-placeholder.svg";
-            }, { once: true });
-
-            const info = document.createElement("div");
-            info.className = "movie-info";
-
-            const title = document.createElement("h3");
-            title.textContent = movie.title;
-
-            const year = document.createElement("p");
-            year.textContent =
-                movie.release_date?.slice(0, 4) || "Unknown";
-
-            const rating = document.createElement("span");
-            rating.className = "movie-rating";
-            rating.textContent =
-                `★ ${Number(movie.vote_average || 0).toFixed(1)}`;
-
-            const freeLabel = document.createElement("span");
-            freeLabel.className = "free-label";
-            freeLabel.textContent = "Free with ads";
-
-            const watchButton = document.createElement("button");
-
-            watchButton.type = "button";
-            watchButton.className = "watch-btn tubi-btn";
-            watchButton.textContent = "▶ Watch on Tubi";
-
-            watchButton.addEventListener("click", async () => {
-                console.log("Tubi button clicked");
-                console.log("Movie ID:", movie.id);
-
-                watchButton.disabled = true;
-                watchButton.textContent = "Finding movie...";
-
-                try {
-                    await watchOnTubi(movie.id, movie.title);
-                } finally {
-                    watchButton.disabled = false;
-                    watchButton.textContent = "▶ Watch on Tubi";
-                }
-            });
-
-            info.append(
-                title,
-                year,
-                rating,
-                freeLabel,
-                watchButton
-            );
-
-            card.append(image, info);
-            tubiMovieGrid.append(card);
+            tubiMovieGrid.append(createTubiMovieCard(movie));
         });
 
         if (movies.length < 20 || tubiPage >= 500) {
@@ -996,6 +1081,7 @@ async function fetchTubiMovies() {
     }
 }
 
+renderSavedTubiMovies();
 loadMoreTubi.addEventListener("click", fetchTubiMovies);
 
 fetchTubiMovies();

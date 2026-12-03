@@ -53,6 +53,12 @@ nav a:hover {
 }
 
 /* Search bar */
+.search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 #search {
     padding: 12px 16px;
     border: 1px solid #475569;
@@ -60,6 +66,12 @@ nav a:hover {
     background-color: #1E293B;
     color: white;
     width: 220px;
+}
+
+.search-form button {
+    padding: 12px 16px;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 /* Hero section */
@@ -148,6 +160,10 @@ footer {
     }
 
     #search {
+        width: 100%;
+    }
+
+    .search-form {
         width: 100%;
     }
 
@@ -585,7 +601,17 @@ nav a:focus-visible {
     padding: 40px 5%;
 }
 
+#watch-later {
+    padding: 20px 5% 40px;
+}
+
 #tubi-movies h2 {
+    color: #FFFFFF;
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+#watch-later h2 {
     color: #FFFFFF;
     font-size: 28px;
     margin-bottom: 10px;
@@ -596,10 +622,26 @@ nav a:focus-visible {
     margin-bottom: 25px;
 }
 
+#watch-later > p {
+    color: #94A3B8;
+    margin-bottom: 25px;
+}
+
 #tubi-movie-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 24px;
+}
+
+#saved-tubi-movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 24px;
+}
+
+#tubi-movie-grid .movie-info .watch-btn + .watch-btn,
+#saved-tubi-movie-grid .movie-info .watch-btn + .watch-btn {
+    margin-top: 8px;
 }
 
 .tubi-btn {
