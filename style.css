@@ -622,6 +622,34 @@ nav a:focus-visible {
     margin-bottom: 25px;
 }
 
+#tubi-search-form {
+    margin-bottom: 25px;
+}
+
+#tubi-search {
+    width: min(100%, 360px);
+    padding: 12px 16px;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background-color: #1E293B;
+    color: white;
+}
+
+#tubi-search-status {
+    color: #CBD5E1;
+    margin: -10px 0 20px;
+}
+
+#tubi-search-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 24px;
+}
+
+#tubi-search-results[hidden] {
+    display: none;
+}
+
 #watch-later > p {
     color: #94A3B8;
     margin-bottom: 25px;
@@ -633,6 +661,14 @@ nav a:focus-visible {
     gap: 24px;
 }
 
+#tubi-movie-grid[hidden] {
+    display: none;
+}
+
+#tubi-movie-grid .movie-card[hidden] {
+    display: none;
+}
+
 #saved-tubi-movie-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -640,6 +676,7 @@ nav a:focus-visible {
 }
 
 #tubi-movie-grid .movie-info .watch-btn + .watch-btn,
+#tubi-search-results .movie-info .watch-btn + .watch-btn,
 #saved-tubi-movie-grid .movie-info .watch-btn + .watch-btn {
     margin-top: 8px;
 }

@@ -861,6 +861,10 @@ function playWikimediaMovie(movie) {
 
 const tubiMovieGrid = document.querySelector("#tubi-movie-grid");
 const loadMoreTubi = document.querySelector("#load-more-tubi");
+const tubiSearchForm = document.querySelector("#tubi-search-form");
+const tubiSearchInput = document.querySelector("#tubi-search");
+const tubiSearchStatus = document.querySelector("#tubi-search-status");
+const tubiSearchResults = document.querySelector("#tubi-search-results");
 const savedTubiMovieGrid = document.querySelector(
     "#saved-tubi-movie-grid"
 );
@@ -872,6 +876,82 @@ let savedTubiMovies = JSON.parse(
 
 let tubiPage = 1;
 let isTubiLoading = false;
+let hasMoreTubiMovies = true;
+let tubiSearchTimer;
+let tubiSearchController;
+
+function updateTubiSearch(query, immediate = false) {
+    clearTimeout(tubiSearchTimer);
+    tubiSearchController?.abort();
+
+    tubiMovieGrid.hidden = Boolean(query);
+    tubiSearchResults.hidden = !query;
+    loadMoreTubi.hidden = Boolean(query) || !hasMoreTubiMovies;
+
+    if (!query) {
+        tubiSearchStatus.hidden = true;
+        tubiSearchResults.replaceChildren();
+        return;
+    }
+
+    tubiSearchStatus.hidden = false;
+    tubiSearchStatus.textContent = "Searching Tubi movies...";
+    tubiSearchResults.replaceChildren();
+
+    if (immediate) {
+        searchTubiMovies(query);
+    } else {
+        tubiSearchTimer = setTimeout(() => {
+            searchTubiMovies(query);
+        }, 500);
+    }
+}
+
+tubiSearchInput.addEventListener("input", () => {
+    updateTubiSearch(tubiSearchInput.value.trim());
+});
+
+tubiSearchForm.addEventListener("submit", event => {
+    event.preventDefault();
+    updateTubiSearch(tubiSearchInput.value.trim(), true);
+});
+
+async function searchTubiMovies(query) {
+    const controller = new AbortController();
+    tubiSearchController = controller;
+
+    try {
+        const response = await fetch(
+            `/api/movies/tubi/search?q=${encodeURIComponent(query)}`,
+            { signal: controller.signal }
+        );
+
+        if (!response.ok) {
+            throw new Error("Tubi movie search failed");
+        }
+
+        const movies = await response.json();
+        if (controller.signal.aborted) return;
+
+        if (movies.length === 0) {
+            tubiSearchStatus.textContent =
+                "No movies found on Tubi for that search.";
+            return;
+        }
+
+        movies.forEach(movie => {
+            tubiSearchResults.append(createTubiMovieCard(movie));
+        });
+        tubiSearchStatus.textContent =
+            `${movies.length} Tubi movie${movies.length === 1 ? "" : "s"} found.`;
+
+    } catch (error) {
+        if (error.name === "AbortError") return;
+
+        console.error("Unable to search Tubi movies:", error);
+        tubiSearchStatus.textContent = "Unable to search Tubi movies.";
+    }
+}
 
 function renderSavedTubiMovies() {
     savedTubiMovieGrid.replaceChildren();
@@ -1051,6 +1131,7 @@ async function fetchTubiMovies() {
         }
 
         if (movies.length === 0) {
+            hasMoreTubiMovies = false;
             loadMoreTubi.hidden = true;
 
             if (tubiPage === 1) {
@@ -1065,10 +1146,12 @@ async function fetchTubiMovies() {
         });
 
         if (movies.length < 20 || tubiPage >= 500) {
-            loadMoreTubi.hidden = true;
+            hasMoreTubiMovies = false;
         }
 
         tubiPage++;
+        loadMoreTubi.hidden =
+            Boolean(tubiSearchInput.value.trim()) || !hasMoreTubiMovies;
 
     } catch (error) {
         console.error(error);

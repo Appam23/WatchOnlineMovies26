@@ -177,6 +177,67 @@ app.get("/api/movies/:id/trailer", async (req, res) => {
     }
 });
 
+app.get("/api/movies/tubi/search", async (req, res) => {
+    try {
+        const query = String(req.query.q || "").trim();
+
+        if (!query) {
+            return res.json([]);
+        }
+
+        const searchUrl = new URL(`${BASE_URL}/search/movie`);
+        searchUrl.searchParams.set("api_key", API_KEY);
+        searchUrl.searchParams.set("query", query);
+        searchUrl.searchParams.set("language", "en-US");
+        searchUrl.searchParams.set("include_adult", "false");
+        searchUrl.searchParams.set("page", "1");
+
+        const searchResponse = await fetch(searchUrl);
+
+        if (!searchResponse.ok) {
+            throw new Error("Movie search failed");
+        }
+
+        const searchData = await searchResponse.json();
+        const tubiMovies = await Promise.all(
+            (searchData.results || []).map(async movie => {
+                const providersUrl = new URL(
+                    `${BASE_URL}/movie/${movie.id}/watch/providers`
+                );
+                providersUrl.searchParams.set("api_key", API_KEY);
+
+                const providersResponse = await fetch(providersUrl);
+
+                if (!providersResponse.ok) {
+                    throw new Error(
+                        `Unable to retrieve providers for movie ${movie.id}`
+                    );
+                }
+
+                const providersData = await providersResponse.json();
+                const usProviders = providersData.results?.US || {};
+                const freeAndAdProviders = [
+                    ...(usProviders.free || []),
+                    ...(usProviders.ads || [])
+                ];
+
+                return freeAndAdProviders.some(
+                    provider => provider.provider_id === 73
+                )
+                    ? movie
+                    : null;
+            })
+        );
+
+        res.json(tubiMovies.filter(movie => movie !== null));
+
+    } catch (error) {
+        console.error("Unable to search Tubi movies:", error);
+        res.status(500).json({
+            message: "Unable to search Tubi movies"
+        });
+    }
+});
 
 
 app.get("/api/movies/:id/providers", async (req, res) => {
